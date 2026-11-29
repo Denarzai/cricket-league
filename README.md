@@ -78,7 +78,7 @@ public/               SVG images (team logos, player pictures)
 ## Links
 
 - **Git repository:** https://github.com/Denarzai/cricket-league
-- **Video demo:** _add Google Drive / YouTube (Unlisted) link here_. Sharing must be "Anyone with the link, Viewer".
+- **Video demo:** https://drive.google.com/file/d/1gC0BQ08l-AHn1RBOoBKwxzmOvVnxt8hV/view?usp=drive_link (Google Drive, "Anyone with the link, Viewer")
 - **Vercel (bonus):** https://cricket-league-tau.vercel.app/
 
 ## AI tools used
