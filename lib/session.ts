@@ -31,8 +31,15 @@ export async function getCurrentUser() {
 
 // For pages: logged out -> /login (with callbackUrl so they come back here)
 export async function requireUser(callbackUrl = "/dashboard"): Promise<CurrentUser> {
+  const session = await auth();
   const user = await getCurrentUser();
-  if (!user) redirect(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
+  if (!user) {
+    // A cookie with no matching user means the account was deleted (or the DB was reseeded).
+    // "expired=1" tells the proxy to delete that old cookie, otherwise the proxy would
+    // see the cookie, think we are logged in and send us back here forever.
+    const expired = session?.user?.id ? "&expired=1" : "";
+    redirect(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}${expired}`);
+  }
   return user;
 }
 

@@ -28,7 +28,19 @@ export default auth((req) => {
     return NextResponse.redirect(loginUrl);
   }
 
-  // 2. Logged-in user opening /login or /register -> send them to their own dashboard
+  // 2a. The cookie belongs to a user who no longer exists (see requireUser in lib/session.ts):
+  //     delete the old login cookie and show the login page instead of redirecting.
+  if (isAuthPage && req.nextUrl.searchParams.get("expired") === "1") {
+    const res = NextResponse.next();
+    for (const { name } of req.cookies.getAll()) {
+      if (name.startsWith("authjs.session-token") || name.startsWith("__Secure-authjs.session-token")) {
+        res.cookies.delete(name);
+      }
+    }
+    return res;
+  }
+
+  // 2b. Logged-in user opening /login or /register -> send them to their own dashboard
   if (isAuthPage && isLoggedIn) {
     return NextResponse.redirect(new URL(dashboardPathFor(user?.role), req.nextUrl.origin));
   }
