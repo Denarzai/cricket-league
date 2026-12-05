@@ -1,18 +1,27 @@
 "use client";
 // Client Component because:
 // - every input is "controlled": its value lives in useState and changes on onChange
-// - validation runs in the browser when the user clicks Submit (onSubmit)
-// - after booking we show a confirmation, which is also state
-// There is no real server, so "booking" only updates React state.
+//   (that is how the total price updates live while you type)
+// - quick validation runs in the browser before sending, for instant feedback
+//
+// NEW in the semester project: the form now really saves. Its action is the
+// bookTicketsAction Server Action, which checks login, validates AGAIN on the
+// server, works out the price on the server and stores the booking in MongoDB.
 
-import { useState } from "react";
-import { Match, Team } from "@/types";
+import { useActionState, useState } from "react";
+import type { MatchWithTeams } from "@/types";
 import { formatDate } from "@/lib/utils";
-import Button from "./Button";
+import { standLabels, standPrices } from "@/lib/labels";
+import { bookTicketsAction } from "@/app/actions/bookings";
+import { initialFormState } from "@/lib/form";
+import FormMessage from "./forms/FormMessage";
+import SubmitButton from "./forms/SubmitButton";
 
 interface TicketFormProps {
-  upcomingMatches: Match[];
-  teams: Team[];
+  upcomingMatches: MatchWithTeams[];
+  defaultMatchId?: string; // pre-selected from ?match=... in the URL
+  defaultName?: string; // filled from the logged-in user
+  defaultEmail?: string;
 }
 
 // The shape of the form data
@@ -21,7 +30,7 @@ interface TicketFormData {
   email: string;
   phone: string;
   matchId: string;
-  stand: string;
+  stand: "GENERAL" | "PREMIUM" | "VIP";
   quantity: string; // inputs always give strings, we convert with Number()
   agree: boolean;
 }
@@ -29,36 +38,25 @@ interface TicketFormData {
 // One error message per field (only fields with errors are filled)
 type FormErrors = Partial<Record<keyof TicketFormData, string>>;
 
-const standPrices: Record<string, number> = {
-  General: 800,
-  Premium: 2500,
-  VIP: 6000,
-};
-
-const emptyForm: TicketFormData = {
-  fullName: "",
-  email: "",
-  phone: "",
-  matchId: "",
-  stand: "General",
-  quantity: "1",
-  agree: false,
-};
-
-export default function TicketForm({ upcomingMatches, teams }: TicketFormProps) {
-  const [form, setForm] = useState<TicketFormData>(emptyForm);
+export default function TicketForm({ upcomingMatches, defaultMatchId = "", defaultName = "", defaultEmail = "" }: TicketFormProps) {
+  const [form, setForm] = useState<TicketFormData>({
+    fullName: defaultName,
+    email: defaultEmail,
+    phone: "",
+    matchId: defaultMatchId,
+    stand: "GENERAL",
+    quantity: "1",
+    agree: false,
+  });
   const [errors, setErrors] = useState<FormErrors>({});
-  const [bookingId, setBookingId] = useState(""); // empty = not booked yet
+  // state = what the Server Action returned (server-side errors)
+  const [state, formAction] = useActionState(bookTicketsAction, initialFormState);
 
-  // Live total price, recalculated on every render
+  // Live total price, recalculated on every render (the server calculates it again)
   const total = standPrices[form.stand] * (Number(form.quantity) || 0);
 
-  function getTeamName(teamId: string) {
-    return teams.find((t) => t.id === teamId)?.name ?? "Unknown";
-  }
-
-  function getMatchLabel(match: Match) {
-    return `Match ${match.matchNo}: ${getTeamName(match.homeTeamId)} vs ${getTeamName(match.awayTeamId)} (${formatDate(match.date)})`;
+  function getMatchLabel(match: MatchWithTeams) {
+    return `Match ${match.matchNo}: ${match.homeTeam.name} vs ${match.awayTeam.name} (${formatDate(match.date)})`;
   }
 
   // One change handler for all text inputs and selects.
@@ -94,54 +92,17 @@ export default function TicketForm({ upcomingMatches, teams }: TicketFormProps) 
     return newErrors;
   }
 
+  // Runs before the Server Action. If the browser finds errors we stop here
+  // (preventDefault), so the request is never sent.
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault(); // stop the browser from reloading the page
-
     const newErrors = validate();
     setErrors(newErrors);
-
-    // Only "book" if there are no errors
-    if (Object.keys(newErrors).length === 0) {
-      setBookingId("CL-" + Math.floor(100000 + Math.random() * 900000));
-    }
+    if (Object.keys(newErrors).length > 0) e.preventDefault();
   }
 
-  function bookAgain() {
-    setForm(emptyForm);
-    setErrors({});
-    setBookingId("");
-  }
-
-  // ---------- Confirmation screen ----------
-  if (bookingId !== "") {
-    const match = upcomingMatches.find((m) => m.id === form.matchId);
-    return (
-      // Looks like a paper ticket: a dark main part and a gold stub, split by a dashed line.
-      // The ticket rises in, then the gold stub lands on it like a stamp.
-      <div className="mx-auto max-w-3xl overflow-hidden rounded-3xl shadow-xl md:flex motion-safe:animate-rise">
-        <div className="floodlights flex-1 p-6 text-white sm:p-8">
-          <p className="font-display text-xl font-bold text-gold">✅ Booking confirmed</p>
-          <h2 className="mt-1 text-2xl font-extrabold sm:text-3xl">{match && getMatchLabel(match)}</h2>
-          <p className="mt-3 text-slate-300">
-            Thank you, {form.fullName}. Your tickets are booked. (This is a demo, nothing was charged.)
-          </p>
-          <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-3">
-            <div><dt className="text-slate-400">Stand</dt><dd className="font-semibold">{form.stand}</dd></div>
-            <div><dt className="text-slate-400">Tickets</dt><dd className="font-semibold">{form.quantity}</dd></div>
-            <div><dt className="text-slate-400">Email</dt><dd className="break-all font-semibold">{form.email}</dd></div>
-          </dl>
-        </div>
-        <div className="flex flex-col justify-between gap-4 border-t-4 border-dashed border-night bg-gold p-6 text-night md:w-56 md:border-l-4 md:border-t-0 motion-safe:animate-stamp" style={{ animationDelay: "400ms" }}>
-          <div>
-            <p className="text-sm font-semibold">Booking ID</p>
-            <p className="font-display text-3xl font-extrabold">{bookingId}</p>
-            <p className="mt-3 text-sm font-semibold">Total paid</p>
-            <p className="font-display text-3xl font-extrabold">₹{total.toLocaleString()}</p>
-          </div>
-          <Button variant="secondary" onClick={bookAgain}>Book more tickets</Button>
-        </div>
-      </div>
-    );
+  // Show the browser error first, otherwise the error the server sent back
+  function errorFor(field: keyof TicketFormData) {
+    return errors[field] || state.errors?.[field];
   }
 
   // ---------- The form ----------
@@ -152,26 +113,31 @@ export default function TicketForm({ upcomingMatches, teams }: TicketFormProps) 
 
   return (
     <form
+      action={formAction}
       onSubmit={handleSubmit}
       noValidate // we do our own validation instead of the browser's
       className="grid gap-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8 md:grid-cols-2"
     >
+      <div className="md:col-span-2">
+        <FormMessage state={state} />
+      </div>
+
       <div>
         <label htmlFor="fullName" className={labelClass}>Full name</label>
         <input id="fullName" name="fullName" value={form.fullName} onChange={handleChange} className={inputClass} placeholder="Rahul Sharma" />
-        {errors.fullName && <p className={errorClass}>{errors.fullName}</p>}
+        {errorFor("fullName") && <p className={errorClass}>{errorFor("fullName")}</p>}
       </div>
 
       <div>
         <label htmlFor="email" className={labelClass}>Email</label>
         <input id="email" name="email" type="email" value={form.email} onChange={handleChange} className={inputClass} placeholder="rahul@gmail.com" />
-        {errors.email && <p className={errorClass}>{errors.email}</p>}
+        {errorFor("email") && <p className={errorClass}>{errorFor("email")}</p>}
       </div>
 
       <div>
         <label htmlFor="phone" className={labelClass}>Phone number</label>
         <input id="phone" name="phone" value={form.phone} onChange={handleChange} className={inputClass} placeholder="9876543210" />
-        {errors.phone && <p className={errorClass}>{errors.phone}</p>}
+        {errorFor("phone") && <p className={errorClass}>{errorFor("phone")}</p>}
       </div>
 
       <div>
@@ -184,15 +150,15 @@ export default function TicketForm({ upcomingMatches, teams }: TicketFormProps) 
             </option>
           ))}
         </select>
-        {errors.matchId && <p className={errorClass}>{errors.matchId}</p>}
+        {errorFor("matchId") && <p className={errorClass}>{errorFor("matchId")}</p>}
       </div>
 
       <div>
         <label htmlFor="stand" className={labelClass}>Stand</label>
         <select id="stand" name="stand" value={form.stand} onChange={handleChange} className={inputClass}>
-          {Object.keys(standPrices).map((stand) => (
+          {(Object.keys(standPrices) as TicketFormData["stand"][]).map((stand) => (
             <option key={stand} value={stand}>
-              {stand} (₹{standPrices[stand]} each)
+              {standLabels[stand]} (₹{standPrices[stand]} each)
             </option>
           ))}
         </select>
@@ -201,13 +167,14 @@ export default function TicketForm({ upcomingMatches, teams }: TicketFormProps) 
       <div>
         <label htmlFor="quantity" className={labelClass}>Number of tickets</label>
         <input id="quantity" name="quantity" type="number" min={1} max={10} value={form.quantity} onChange={handleChange} className={inputClass} />
-        {errors.quantity && <p className={errorClass}>{errors.quantity}</p>}
+        {errorFor("quantity") && <p className={errorClass}>{errorFor("quantity")}</p>}
       </div>
 
       <div className="md:col-span-2">
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
+            name="agree"
             checked={form.agree}
             onChange={(e) => {
               setForm({ ...form, agree: e.target.checked });
@@ -217,16 +184,16 @@ export default function TicketForm({ upcomingMatches, teams }: TicketFormProps) 
           />
           I accept the stadium rules (no glass bottles, no fireworks).
         </label>
-        {errors.agree && <p className={errorClass}>{errors.agree}</p>}
+        {errorFor("agree") && <p className={errorClass}>{errorFor("agree")}</p>}
       </div>
 
       {/* Live total in a dark strip */}
       <div className="flex flex-col gap-3 rounded-xl bg-night p-4 text-white sm:flex-row sm:items-center sm:justify-between md:col-span-2">
         <p>
-          <span className="block text-sm text-slate-300">Total ({form.quantity || 0} × {form.stand})</span>
+          <span className="block text-sm text-slate-300">Total ({form.quantity || 0} × {standLabels[form.stand]})</span>
           <span className="font-display text-4xl font-extrabold text-gold">₹{total.toLocaleString()}</span>
         </p>
-        <Button type="submit">Book tickets</Button>
+        <SubmitButton pendingText="Booking...">Book tickets</SubmitButton>
       </div>
     </form>
   );

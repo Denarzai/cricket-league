@@ -2,26 +2,35 @@
 // Client Component because this is our "stateful feature":
 // the list of picked players, the team name and messages are kept in useState,
 // and the Add / Remove / Save buttons are event handlers (onClick).
+//
+// NEW: "Save team" now calls the saveFantasyTeamAction Server Action, which checks
+// the rules again on the server and stores the team in MongoDB for this user.
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Image from "next/image";
-import { Player, Team } from "@/types";
+import Link from "next/link";
+import type { Player, Team } from "@/types";
+import { playerRoleLabels, FANTASY_BUDGET, FANTASY_MAX_PLAYERS } from "@/lib/labels";
+import { saveFantasyTeamAction } from "@/app/actions/fantasy";
 import Button from "./Button";
 import Badge, { roleColors } from "./Badge";
 
 interface FantasyTeamBuilderProps {
   players: Player[];
   teams: Team[];
+  isLoggedIn: boolean;
 }
 
-const MAX_PLAYERS = 11;
-const BUDGET = 100; // total credits a user can spend
+const MAX_PLAYERS = FANTASY_MAX_PLAYERS;
+const BUDGET = FANTASY_BUDGET; // total credits a user can spend
 
-export default function FantasyTeamBuilder({ players, teams }: FantasyTeamBuilderProps) {
+export default function FantasyTeamBuilder({ players, teams, isLoggedIn }: FantasyTeamBuilderProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [teamName, setTeamName] = useState("");
   const [message, setMessage] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState("");
+  // isPending is true while the Server Action is running
+  const [isPending, startTransition] = useTransition();
 
   // Values worked out from the state (no extra state needed)
   const selectedPlayers = players.filter((p) => selectedIds.includes(p.id));
@@ -47,13 +56,13 @@ export default function FantasyTeamBuilder({ players, teams }: FantasyTeamBuilde
     }
     setSelectedIds([...selectedIds, player.id]);
     setMessage("");
-    setSaved(false);
+    setSaved("");
   }
 
   function removePlayer(playerId: string) {
     setSelectedIds(selectedIds.filter((id) => id !== playerId));
     setMessage("");
-    setSaved(false);
+    setSaved("");
   }
 
   function saveTeam() {
@@ -66,14 +75,19 @@ export default function FantasyTeamBuilder({ players, teams }: FantasyTeamBuilde
       return;
     }
     setMessage("");
-    setSaved(true); // fake "save": we just show a confirmation
+    // Call the Server Action like a normal async function
+    startTransition(async () => {
+      const result = await saveFantasyTeamAction(teamName, selectedIds);
+      if (result.ok) setSaved(result.message ?? "Saved!");
+      else setMessage(result.message ?? "Could not save the team.");
+    });
   }
 
   function resetTeam() {
     setSelectedIds([]);
     setTeamName("");
     setMessage("");
-    setSaved(false);
+    setSaved("");
   }
 
   return (
@@ -94,7 +108,7 @@ export default function FantasyTeamBuilder({ players, teams }: FantasyTeamBuilde
                 <div className="flex-1">
                   <p className="font-semibold text-night">{player.name}</p>
                   <p className="text-xs text-slate-500">
-                    {getTeamShortName(player.teamId)}, {player.role}
+                    {getTeamShortName(player.teamId)}, {playerRoleLabels[player.role]}
                   </p>
                 </div>
                 <span className="w-16 text-right font-display text-xl font-bold text-night">{player.credits}<span className="text-xs text-slate-400"> cr</span></span>
@@ -154,7 +168,7 @@ export default function FantasyTeamBuilder({ players, teams }: FantasyTeamBuilde
                 <span>
                   <span className="font-display font-bold text-gold">{index + 1}.</span> {player.name}
                 </span>
-                <Badge text={player.role} color={roleColors[player.role]} />
+                <Badge text={playerRoleLabels[player.role]} color={roleColors[player.role]} />
               </li>
             ))}
           </ol>
@@ -168,7 +182,7 @@ export default function FantasyTeamBuilder({ players, teams }: FantasyTeamBuilde
           value={teamName}
           onChange={(e) => {
             setTeamName(e.target.value);
-            setSaved(false);
+            setSaved("");
           }}
           placeholder="e.g. Super Strikers"
           className="mt-1 w-full rounded-lg bg-white px-3 py-2 text-night focus:outline-none focus:ring-2 focus:ring-gold"
@@ -182,14 +196,21 @@ export default function FantasyTeamBuilder({ players, teams }: FantasyTeamBuilde
         )}
         {saved && (
           <p className="mt-3 rounded-lg bg-pitch p-3 text-sm font-medium text-white motion-safe:animate-pop">
-            ✅ “{teamName}” has been saved with {creditsUsed} credits. Good luck!
+            ✅ {saved}{" "}
+            <Link href="/dashboard" className="underline">See my teams</Link>
           </p>
         )}
 
         <div className="mt-4 flex gap-2">
-          <Button onClick={saveTeam} fullWidth>
-            Save team
-          </Button>
+          {isLoggedIn ? (
+            <Button onClick={saveTeam} fullWidth disabled={isPending}>
+              {isPending ? "Saving..." : "Save team"}
+            </Button>
+          ) : (
+            <Link href="/login?callbackUrl=/fantasy" className="w-full rounded-lg bg-gold px-4 py-2 text-center text-sm font-bold text-night hover:bg-gold-dark">
+              Log in to save
+            </Link>
+          )}
           <Button variant="secondary" onClick={resetTeam}>
             Reset
           </Button>
