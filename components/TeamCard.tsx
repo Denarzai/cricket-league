@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Team } from "@/types";
+import type { Team } from "@/types";
 
 interface TeamCardProps {
   team: Team;
@@ -9,7 +9,7 @@ interface TeamCardProps {
 export default function TeamCard({ team }: TeamCardProps) {
   return (
     <Link
-      href={`/teams/${team.id}`}
+      href={`/teams/${team.slug}`}
       className="group block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1"
     >
       {/* Top part in the team colour, fading into the night colour */}

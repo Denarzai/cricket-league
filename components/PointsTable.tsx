@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { PointsRow } from "@/types";
+import type { PointsRow } from "@/types";
 
 interface PointsTableProps {
   rows: PointsRow[];
@@ -41,7 +41,7 @@ export default function PointsTable({ rows, limit }: PointsTableProps) {
                 </td>
                 <td className="px-4 py-3">
                   <Link
-                    href={`/teams/${row.team.id}`}
+                    href={`/teams/${row.team.slug}`}
                     className="flex items-center gap-3 font-semibold text-night hover:underline"
                   >
                     <Image src={row.team.logo} alt={row.team.name} width={32} height={32} />

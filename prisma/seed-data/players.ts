@@ -1,9 +1,9 @@
-import { Player } from "@/types";
+import type { SeedPlayer } from "./types";
 
 // Mock data: 40 IPL players (4 from each team).
 // Names, teams and playing styles are real. The stats are MOCK numbers made up
 // for this project, they are not the players' real records.
-export const players: Player[] = [
+export const players: SeedPlayer[] = [
   // ---------- Mumbai Indians ----------
   { id: "rohit-sharma", name: "Rohit Sharma", teamId: "mi", role: "Batter", age: 39, battingStyle: "Right-hand bat", bowlingStyle: "Right-arm off break", matches: 14, runs: 418, highScore: 76, average: 29.9, strikeRate: 149.3, wickets: 0, economy: 0, credits: 9.5, image: "/players/rohit-sharma.svg" },
   { id: "suryakumar-yadav", name: "Suryakumar Yadav", teamId: "mi", role: "Batter", age: 36, battingStyle: "Right-hand bat", bowlingStyle: "None", matches: 14, runs: 602, highScore: 73, average: 54.7, strikeRate: 167.2, wickets: 0, economy: 0, credits: 10.5, image: "/players/suryakumar-yadav.svg" },
@@ -64,13 +64,3 @@ export const players: Player[] = [
   { id: "arshdeep-singh", name: "Arshdeep Singh", teamId: "pbks", role: "Bowler", age: 27, battingStyle: "Left-hand bat", bowlingStyle: "Left-arm fast-medium", matches: 16, runs: 14, highScore: 6, average: 7.0, strikeRate: 100.0, wickets: 21, economy: 8.9, credits: 9.5, image: "/players/arshdeep-singh.svg" },
   { id: "yuzvendra-chahal", name: "Yuzvendra Chahal", teamId: "pbks", role: "Bowler", age: 36, battingStyle: "Right-hand bat", bowlingStyle: "Right-arm leg break", matches: 14, runs: 5, highScore: 3, average: 2.5, strikeRate: 71.4, wickets: 16, economy: 9.5, credits: 9, image: "/players/yuzvendra-chahal.svg" },
 ];
-
-// Find one player by id. Returns undefined if the id does not exist.
-export function getPlayerById(id: string): Player | undefined {
-  return players.find((player) => player.id === id);
-}
-
-// All players of one team
-export function getPlayersByTeam(teamId: string): Player[] {
-  return players.filter((player) => player.teamId === teamId);
-}

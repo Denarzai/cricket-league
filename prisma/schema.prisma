@@ -1,0 +1,170 @@
+// Prisma schema: describes every collection in our MongoDB database.
+// Run `npx prisma db push` to create the collections and unique indexes,
+// and `npx prisma generate` to build the typed Prisma Client from this file.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Enums (fixed lists of allowed values) ----------
+
+// The three roles of our app. Stored on every User.
+enum Role {
+  USER    // a fan: books tickets, saves Fantasy XIs
+  MANAGER // a team manager: edits ONLY their own team and its players (bonus third role)
+  ADMIN   // league admin: manages everything
+}
+
+enum PlayerRole {
+  BATTER
+  BOWLER
+  ALL_ROUNDER
+  WICKETKEEPER
+}
+
+enum MatchStatus {
+  UPCOMING
+  COMPLETED
+}
+
+enum Stand {
+  GENERAL
+  PREMIUM
+  VIP
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+// ---------- Models ----------
+
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  email     String   @unique
+  password  String? // bcrypt hash. Empty for users who signed in with GitHub.
+  role      Role     @default(USER)
+  image     String?
+  createdAt DateTime @default(now())
+
+  // MANAGER only: the one team this manager is allowed to edit
+  managedTeamId String? @db.ObjectId
+  managedTeam   Team?   @relation(fields: [managedTeamId], references: [id])
+
+  // One-to-many: one user has many bookings and many fantasy teams
+  bookings     Booking[]
+  fantasyTeams FantasyTeam[]
+}
+
+model Team {
+  id          String @id @default(auto()) @map("_id") @db.ObjectId
+  slug        String @unique // short code used in URLs, e.g. "mi" -> /teams/mi
+  name        String
+  shortName   String
+  city        String
+  captain     String
+  coach       String
+  founded     Int
+  homeGround  String
+  color       String // hex colour for banners
+  logo        String // path inside /public
+  description String
+
+  // One-to-many: a team has many players
+  players Player[]
+
+  // A match points to two teams, so we need two named relations
+  homeMatches Match[] @relation("HomeTeam")
+  awayMatches Match[] @relation("AwayTeam")
+  wonMatches  Match[] @relation("Winner")
+
+  managers User[]
+}
+
+model Player {
+  id           String     @id @default(auto()) @map("_id") @db.ObjectId
+  slug         String     @unique // e.g. "virat-kohli" -> /players/virat-kohli
+  name         String
+  role         PlayerRole
+  age          Int
+  battingStyle String
+  bowlingStyle String
+  matches      Int        @default(0)
+  runs         Int        @default(0)
+  highScore    Int        @default(0)
+  average      Float      @default(0)
+  strikeRate   Float      @default(0)
+  wickets      Int        @default(0)
+  economy      Float      @default(0) // 0 means the player does not bowl
+  credits      Float // price in the Fantasy XI game
+  image        String
+  createdAt    DateTime   @default(now())
+
+  teamId String @db.ObjectId
+  team   Team   @relation(fields: [teamId], references: [id])
+
+  // Many-to-many with FantasyTeam. In MongoDB, Prisma stores the
+  // other side's ids in an array on BOTH documents.
+  fantasyTeamIds String[]      @db.ObjectId
+  fantasyTeams   FantasyTeam[] @relation(fields: [fantasyTeamIds], references: [id])
+}
+
+model Match {
+  id        String      @id @default(auto()) @map("_id") @db.ObjectId
+  matchNo   Int         @unique
+  date      DateTime
+  time      String // "7:30 PM"
+  venue     String
+  status    MatchStatus @default(UPCOMING)
+  homeScore String?
+  awayScore String?
+  result    String?
+
+  homeTeamId String  @db.ObjectId
+  homeTeam   Team    @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  awayTeamId String  @db.ObjectId
+  awayTeam   Team    @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  winnerId   String? @db.ObjectId
+  winner     Team?   @relation("Winner", fields: [winnerId], references: [id])
+
+  bookings Booking[]
+}
+
+model Booking {
+  id        String        @id @default(auto()) @map("_id") @db.ObjectId
+  fullName  String
+  email     String
+  phone     String
+  stand     Stand
+  quantity  Int
+  total     Int // in rupees, worked out on the server, never trusted from the browser
+  status    BookingStatus @default(CONFIRMED)
+  createdAt DateTime      @default(now())
+
+  // Many-to-one: the user who owns this booking (ownership checks use this)
+  userId  String @db.ObjectId
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matchId String @db.ObjectId
+  match   Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+}
+
+model FantasyTeam {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  credits   Float // credits used, worked out on the server
+  createdAt DateTime @default(now())
+
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Many-to-many: a fantasy team has 11 players, a player is in many fantasy teams
+  playerIds String[] @db.ObjectId
+  players   Player[] @relation(fields: [playerIds], references: [id])
+}

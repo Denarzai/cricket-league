@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getCompletedMatches, getUpcomingMatches } from "@/data/matches";
+import { getCompletedMatches, getUpcomingMatches } from "@/lib/queries";
 import PageHeader from "@/components/PageHeader";
 import MatchCard from "@/components/MatchCard";
 import SectionHeading from "@/components/SectionHeading";
@@ -9,11 +9,10 @@ export const metadata: Metadata = {
   description: "Upcoming matches and results of completed matches.",
 };
 
-// Server Component: only shows data.
-export default function FixturesPage() {
-  const upcoming = getUpcomingMatches();
-  // Newest result first
-  const results = [...getCompletedMatches()].reverse();
+// Server Component: reads the matches from the database.
+export default async function FixturesPage() {
+  // getCompletedMatches already sorts newest result first
+  const [upcoming, results] = await Promise.all([getUpcomingMatches(), getCompletedMatches()]);
 
   return (
     <div className="space-y-10">

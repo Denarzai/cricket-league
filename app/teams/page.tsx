@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { teams } from "@/data/teams";
+import { getTeams } from "@/lib/queries";
 import PageHeader from "@/components/PageHeader";
 import TeamCard from "@/components/TeamCard";
 
@@ -8,8 +8,9 @@ export const metadata: Metadata = {
   description: "All 10 teams of the Indian Premier League.",
 };
 
-// Server Component: only shows data.
-export default function TeamsPage() {
+// Server Component: reads the teams from the database.
+export default async function TeamsPage() {
+  const teams = await getTeams();
   return (
     <div>
       <PageHeader title="Teams" subtitle="Ten teams, one trophy. Click a team to see its squad and matches." />

@@ -1,28 +1,24 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Match } from "@/types";
-import { getTeamById } from "@/data/teams";
+import type { MatchWithTeams } from "@/types";
 import { formatDate } from "@/lib/utils";
+import { matchStatusLabels } from "@/lib/labels";
 import Badge from "./Badge";
 
 interface MatchCardProps {
-  match: Match;
+  match: MatchWithTeams; // the match loaded with include: { homeTeam, awayTeam }
 }
 
 export default function MatchCard({ match }: MatchCardProps) {
-  const home = getTeamById(match.homeTeamId);
-  const away = getTeamById(match.awayTeamId);
-
-  // Should never happen with our data, but keeps TypeScript happy
-  if (!home || !away) return null;
-
-  const isCompleted = match.status === "Completed";
+  const home = match.homeTeam;
+  const away = match.awayTeam;
+  const isCompleted = match.status === "COMPLETED";
 
   return (
     <div className="flex flex-col rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1">
       <div className="mb-4 flex items-center justify-between">
         <span className="font-display text-lg font-bold text-slate-400">Match {match.matchNo}</span>
-        <Badge text={match.status} color={isCompleted ? "gray" : "amber"} />
+        <Badge text={matchStatusLabels[match.status]} color={isCompleted ? "gray" : "amber"} />
       </div>
 
       {/* The two teams, one per row. The left border is the team colour. */}
@@ -38,7 +34,7 @@ export default function MatchCard({ match }: MatchCardProps) {
               className="flex items-center justify-between rounded-lg border-l-4 bg-slate-50 py-2 pl-3 pr-3"
               style={{ borderColor: team.color }}
             >
-              <Link href={`/teams/${team.id}`} className="flex items-center gap-3 hover:underline">
+              <Link href={`/teams/${team.slug}`} className="flex items-center gap-3 hover:underline">
                 <Image src={team.logo} alt={team.name} width={32} height={32} />
                 <span className={`font-semibold ${isWinner ? "text-night" : "text-slate-600"}`}>
                   {team.shortName}

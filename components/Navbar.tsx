@@ -3,14 +3,18 @@
 // 1. useState  -> remembers if the mobile menu is open or closed
 // 2. onClick   -> the menu button reacts to clicks
 // 3. usePathname -> reads the current URL in the browser to highlight the active link
+// The layout (a Server Component) reads the session and passes the logged-in user as a prop.
 
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import TeamStripe from "./TeamStripe";
+import { logoutAction } from "@/app/actions/auth";
+import { dashboardPathFor, type AppRole } from "@/lib/roles";
 
 interface NavbarProps {
   siteName: string;
+  user: { name: string; role: AppRole } | null; // null = logged out
 }
 
 const links = [
@@ -21,10 +25,9 @@ const links = [
   { href: "/points-table", label: "Points Table" },
   { href: "/fantasy", label: "Fantasy XI" },
   { href: "/tickets", label: "Tickets" },
-  { href: "/about", label: "About" },
 ];
 
-export default function Navbar({ siteName }: NavbarProps) {
+export default function Navbar({ siteName, user }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
 
@@ -75,6 +78,28 @@ export default function Navbar({ siteName }: NavbarProps) {
             </li>
           ))}
         </ul>
+
+        {/* Account area: login/register when logged out, dashboard + logout when logged in */}
+        <div className="hidden items-center gap-2 lg:flex">
+          {user ? (
+            <>
+              <Link href={dashboardPathFor(user.role)} className="rounded-lg bg-white/10 px-3 py-1.5 text-sm font-semibold hover:bg-white/20">
+                {user.role === "ADMIN" ? "Admin" : user.role === "MANAGER" ? "Manager" : "My dashboard"}
+              </Link>
+              {/* Logout is a form whose action is a Server Action: it ends the session on the server */}
+              <form action={logoutAction}>
+                <button type="submit" className="rounded-lg border border-white/30 px-3 py-1.5 text-sm font-semibold hover:bg-white hover:text-night">
+                  Log out
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="px-3 py-1.5 text-sm font-semibold text-slate-200 hover:text-white">Log in</Link>
+              <Link href="/register" className="rounded-lg bg-gold px-3 py-1.5 text-sm font-bold text-night hover:bg-gold-dark">Sign up</Link>
+            </>
+          )}
+        </div>
       </nav>
 
       {/* Dropdown links for small screens */}
@@ -93,6 +118,23 @@ export default function Navbar({ siteName }: NavbarProps) {
               </Link>
             </li>
           ))}
+          <li className="mt-2 border-t border-white/10 pt-2">
+            {user ? (
+              <div className="flex gap-2">
+                <Link href={dashboardPathFor(user.role)} onClick={() => setMenuOpen(false)} className="flex-1 rounded-md bg-white/10 px-3 py-2 font-semibold">
+                  {user.role === "ADMIN" ? "Admin" : user.role === "MANAGER" ? "Manager" : "My dashboard"}
+                </Link>
+                <form action={logoutAction}>
+                  <button type="submit" className="rounded-md border border-white/30 px-3 py-2 font-semibold">Log out</button>
+                </form>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <Link href="/login" onClick={() => setMenuOpen(false)} className="flex-1 rounded-md bg-white/10 px-3 py-2 text-center font-semibold">Log in</Link>
+                <Link href="/register" onClick={() => setMenuOpen(false)} className="flex-1 rounded-md bg-gold px-3 py-2 text-center font-bold text-night">Sign up</Link>
+              </div>
+            )}
+          </li>
         </ul>
       )}
 

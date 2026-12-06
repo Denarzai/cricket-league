@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { teams, getTeamById } from "@/data/teams";
-import { players } from "@/data/players";
-import { getCompletedMatches, getUpcomingMatches } from "@/data/matches";
-import { getPointsTable } from "@/lib/pointsTable";
+import { prisma } from "@/lib/prisma";
+import { getCompletedMatches, getPointsTable, getTeams, getTopPlayers, getUpcomingMatches } from "@/lib/queries";
 import { formatDate } from "@/lib/utils";
 import StatBox from "@/components/StatBox";
 import MatchCard from "@/components/MatchCard";
@@ -20,23 +18,31 @@ export const metadata: Metadata = {
   description: "Latest IPL fixtures, top players and standings.",
 };
 
-// Server Component: it only displays data, so no "use client" is needed.
-export default function HomePage() {
-  const upcomingMatches = getUpcomingMatches();
-  const nextMatch = upcomingMatches[0];
-  const completedCount = getCompletedMatches().length;
+// Server Component: an async function that reads straight from MongoDB through Prisma.
+// No API call and no useEffect are needed: this code runs on the server and only HTML is sent.
+export default async function HomePage() {
+  // Promise.all runs all the queries at the same time instead of one after another
+  const [teams, playerCount, upcomingMatches, completed, topRunScorers, topWicketTakers, starPlayers, table] =
+    await Promise.all([
+      getTeams(),
+      prisma.player.count(),
+      getUpcomingMatches(),
+      getCompletedMatches(),
+      getTopPlayers("runs"),
+      getTopPlayers("wickets"),
+      getTopPlayers("credits", 4),
+      getPointsTable(),
+    ]);
 
-  // [...players] makes a copy so the original order is not changed
-  const topRunScorers = [...players].sort((a, b) => b.runs - a.runs).slice(0, 3);
-  const topWicketTakers = [...players].sort((a, b) => b.wickets - a.wickets).slice(0, 3);
-  const starPlayers = [...players].sort((a, b) => b.credits - a.credits).slice(0, 4);
+  const nextMatch = upcomingMatches[0];
+  const completedCount = completed.length;
 
   // The two teams of the next match, for the scoreboard in the hero
-  const nextHome = nextMatch ? getTeamById(nextMatch.homeTeamId) : undefined;
-  const nextAway = nextMatch ? getTeamById(nextMatch.awayTeamId) : undefined;
+  const nextHome = nextMatch?.homeTeam;
+  const nextAway = nextMatch?.awayTeam;
 
-  function getTeamName(teamId: string) {
-    return teams.find((t) => t.id === teamId)?.name ?? "";
+  function getTeam(teamId: string) {
+    return teams.find((t) => t.id === teamId);
   }
 
   return (
@@ -96,7 +102,7 @@ export default function HomePage() {
               <p className="font-semibold">{formatDate(nextMatch.date)}, {nextMatch.time}</p>
               <p className="text-slate-400">📍 {nextMatch.venue}</p>
             </div>
-            <Link href="/tickets" className="mt-5 block rounded-lg bg-gold py-2.5 text-center font-bold text-night transition hover:bg-gold-dark active:scale-95">
+            <Link href={`/tickets?match=${nextMatch.id}`} className="mt-5 block rounded-lg bg-gold py-2.5 text-center font-bold text-night transition hover:bg-gold-dark active:scale-95">
               Book tickets
             </Link>
           </div>
@@ -106,7 +112,7 @@ export default function HomePage() {
       {/* ---------- Quick stats (StatBox reused) ---------- */}
       <section className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <StatBox label="Teams" value={teams.length} />
-        <StatBox label="Players" value={players.length} />
+        <StatBox label="Players" value={playerCount} />
         <StatBox label="Matches played" value={completedCount} />
         <StatBox label="Matches left" value={upcomingMatches.length} />
       </section>
@@ -133,7 +139,7 @@ export default function HomePage() {
       {/* ---------- Top 3 of the table ---------- */}
       <section>
         <SectionHeading title="Top of the table" linkHref="/points-table" linkText="Full table" />
-        <PointsTable rows={getPointsTable()} limit={3} />
+        <PointsTable rows={table} limit={3} />
       </section>
 
       {/* ---------- Most expensive Fantasy players ---------- */}
@@ -141,7 +147,7 @@ export default function HomePage() {
         <SectionHeading title="Fantasy favourites" linkHref="/fantasy" linkText="Pick your XI" />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {starPlayers.map((player) => (
-            <PlayerCard key={player.id} player={player} teamName={getTeamName(player.teamId)} />
+            <PlayerCard key={player.id} player={player} teamName={getTeam(player.teamId)?.name ?? ""} teamColor={getTeam(player.teamId)?.color} />
           ))}
         </div>
       </section>

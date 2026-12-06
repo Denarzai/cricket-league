@@ -1,9 +1,9 @@
-import { Match } from "@/types";
+import type { SeedMatch } from "./types";
 
 // Mock data: 20 matches in 4 rounds (every team plays once per round).
 // Matches 1-15 are finished, matches 16-20 are still to be played.
 // Results and scores are made up for this project.
-export const matches: Match[] = [
+export const matches: SeedMatch[] = [
   // ---------- Round 1 ----------
   { id: "m1", matchNo: 1, date: "2026-11-01", time: "7:30 PM", venue: "Wankhede Stadium, Mumbai", homeTeamId: "mi", awayTeamId: "csk", status: "Completed", homeScore: "176/8 (20)", awayScore: "179/4 (19.1)", winnerId: "csk", result: "Chennai Super Kings won by 6 wickets" },
   { id: "m2", matchNo: 2, date: "2026-11-02", time: "3:30 PM", venue: "M. Chinnaswamy Stadium, Bengaluru", homeTeamId: "rcb", awayTeamId: "kkr", status: "Completed", homeScore: "205/5 (20)", awayScore: "182/9 (20)", winnerId: "rcb", result: "Royal Challengers Bengaluru won by 23 runs" },
@@ -26,24 +26,9 @@ export const matches: Match[] = [
   { id: "m15", matchNo: 15, date: "2026-11-14", time: "7:30 PM", venue: "Ekana Cricket Stadium, Lucknow", homeTeamId: "lsg", awayTeamId: "rr", status: "Completed", homeScore: "163/8 (20)", awayScore: "160/7 (20)", winnerId: "lsg", result: "Lucknow Super Giants won by 3 runs" },
 
   // ---------- Round 4 (upcoming) ----------
-  { id: "m16", matchNo: 16, date: "2026-11-28", time: "7:30 PM", venue: "Wankhede Stadium, Mumbai", homeTeamId: "mi", awayTeamId: "dc", status: "Upcoming" },
-  { id: "m17", matchNo: 17, date: "2026-11-29", time: "3:30 PM", venue: "MA Chidambaram Stadium, Chennai", homeTeamId: "csk", awayTeamId: "rr", status: "Upcoming" },
-  { id: "m18", matchNo: 18, date: "2026-11-29", time: "7:30 PM", venue: "Narendra Modi Stadium, Ahmedabad", homeTeamId: "gt", awayTeamId: "rcb", status: "Upcoming" },
-  { id: "m19", matchNo: 19, date: "2026-11-30", time: "7:30 PM", venue: "Maharaja Yadavindra Singh Stadium, Mullanpur", homeTeamId: "pbks", awayTeamId: "kkr", status: "Upcoming" },
-  { id: "m20", matchNo: 20, date: "2026-12-01", time: "7:30 PM", venue: "Ekana Cricket Stadium, Lucknow", homeTeamId: "lsg", awayTeamId: "srh", status: "Upcoming" },
+  { id: "m16", matchNo: 16, date: "2026-12-12", time: "7:30 PM", venue: "Wankhede Stadium, Mumbai", homeTeamId: "mi", awayTeamId: "dc", status: "Upcoming" },
+  { id: "m17", matchNo: 17, date: "2026-12-13", time: "3:30 PM", venue: "MA Chidambaram Stadium, Chennai", homeTeamId: "csk", awayTeamId: "rr", status: "Upcoming" },
+  { id: "m18", matchNo: 18, date: "2026-12-13", time: "7:30 PM", venue: "Narendra Modi Stadium, Ahmedabad", homeTeamId: "gt", awayTeamId: "rcb", status: "Upcoming" },
+  { id: "m19", matchNo: 19, date: "2026-12-14", time: "7:30 PM", venue: "Maharaja Yadavindra Singh Stadium, Mullanpur", homeTeamId: "pbks", awayTeamId: "kkr", status: "Upcoming" },
+  { id: "m20", matchNo: 20, date: "2026-12-15", time: "7:30 PM", venue: "Ekana Cricket Stadium, Lucknow", homeTeamId: "lsg", awayTeamId: "srh", status: "Upcoming" },
 ];
-
-// All matches that one team plays in (home or away)
-export function getMatchesByTeam(teamId: string): Match[] {
-  return matches.filter(
-    (match) => match.homeTeamId === teamId || match.awayTeamId === teamId
-  );
-}
-
-export function getUpcomingMatches(): Match[] {
-  return matches.filter((match) => match.status === "Upcoming");
-}
-
-export function getCompletedMatches(): Match[] {
-  return matches.filter((match) => match.status === "Completed");
-}

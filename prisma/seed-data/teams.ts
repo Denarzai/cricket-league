@@ -1,8 +1,8 @@
-import { Team } from "@/types";
+import type { SeedTeam } from "./types";
 
 // Mock data: the 10 IPL teams.
 // Names, cities and grounds are real; logos are our own simple placeholders.
-export const teams: Team[] = [
+export const teams: SeedTeam[] = [
   {
     id: "mi",
     name: "Mumbai Indians",
@@ -144,8 +144,3 @@ export const teams: Team[] = [
       "Captained by Shreyas Iyer, with Arshdeep Singh and Yuzvendra Chahal leading the bowling.",
   },
 ];
-
-// Find one team by its id. Returns undefined if the id does not exist.
-export function getTeamById(id: string): Team | undefined {
-  return teams.find((team) => team.id === id);
-}

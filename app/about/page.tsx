@@ -7,9 +7,9 @@ export const metadata: Metadata = {
 };
 
 const members = [
-  { name: "Sameer Ahmed", initials: "SA", roll: "24I-2047", color: "#045093", work: "Layout, Navbar, Footer, Home and About pages" },
-  { name: "Affaf Shahid", initials: "AS", roll: "24I-2009", color: "#a50d20", work: "Players listing with search/filter/sort, team and player detail pages" },
-  { name: "Muhammad Subhan", initials: "MS", roll: "24I-2082", color: "#a77b06", work: "Ticket booking form, Fantasy XI builder, fixtures and points table" },
+  { name: "Sameer Ahmed", initials: "SA", roll: "24I-2047", color: "#045093", work: "Database: Prisma schema, seed, shared Prisma client, public pages reading MongoDB, match management, loading/error pages, AI chatbot" },
+  { name: "Affaf Shahid", initials: "AS", roll: "24I-2009", color: "#a50d20", work: "API Route Handlers (players and bookings CRUD), Zod validation, player admin pages, Team Manager role, Postman collection" },
+  { name: "Muhammad Subhan", initials: "MS", roll: "24I-2082", color: "#a77b06", work: "Auth.js login/register/logout, GitHub OAuth, proxy.ts, role checks, fan dashboard, bookings and Fantasy Server Actions, admin dashboard, deployment" },
 ];
 
 const features = [
@@ -19,25 +19,29 @@ const features = [
   "Player profiles with season stats",
   "Search, filter and sort for players",
   "Fantasy XI builder with a credit budget",
-  "Ticket booking form with validation",
+  "Ticket booking saved to your account, with cancel",
+  "Login, register and GitHub sign-in",
+  "Three roles: Fan, Team Manager and Admin",
+  "Admin dashboard for players, matches, bookings and users",
+  "AI assistant that answers from our live data",
 ];
 
-// Server Component: only shows text.
+// Server Component: only shows text (no database needed).
 export default function AboutPage() {
   return (
     <div className="space-y-10">
       <PageHeader
         title="About"
-        subtitle="CS4032 Web Programming, Assignment 3 (Group 33, BCY-5B), Topic 39: Cricket league dashboard."
+        subtitle="CS4032 Web Programming, Semester Project (Group 33, BCY-5B), Topic 39: Cricket league dashboard."
       />
 
       <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <h2 className="text-3xl font-bold text-night">What is this app?</h2>
         <p className="mt-2 text-slate-600">
-          The IPL Cricket Dashboard is a frontend made with Next.js 16, React 19, TypeScript and
-          Tailwind CSS. It uses the 10 real IPL teams and well-known players, but all scores, results and stats are mock data stored in the <code>data/</code>{" "}
-          folder. Actions like booking tickets or saving a fantasy team only update React state, there
-          is no backend.
+          The IPL Cricket Dashboard is a full-stack app made with Next.js 16, React 19, TypeScript,
+          Tailwind CSS, Prisma and MongoDB. It uses the 10 real IPL teams and well-known players, but
+          all scores, results and stats are made-up sample data stored in our database. Bookings and
+          fantasy teams are saved to your account, and admins manage everything from the admin dashboard.
         </p>
         <ul className="mt-5 grid gap-2 sm:grid-cols-2">
           {features.map((feature) => (

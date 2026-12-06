@@ -1,60 +1,23 @@
-// TypeScript types for every kind of record in our mock data.
+// Shared TypeScript types.
+// In A3 we wrote these interfaces by hand. Now Prisma generates the model
+// types from prisma/schema.prisma, so we re-export them from here and add
+// a few "with relations" types for data loaded together with `include`.
 
-export type PlayerRole = "Batter" | "Bowler" | "All-rounder" | "Wicketkeeper";
+import type { Prisma } from "@prisma/client";
 
-export type MatchStatus = "Completed" | "Upcoming";
+export type { Team, Player, Match, Booking, FantasyTeam, User, Role, PlayerRole, MatchStatus, Stand, BookingStatus } from "@prisma/client";
 
-export interface Team {
-  id: string; // short code used in the URL, e.g. "isb" -> /teams/isb
-  name: string;
-  shortName: string;
-  city: string;
-  captain: string;
-  coach: string;
-  founded: number;
-  homeGround: string;
-  color: string; // hex colour used for the team banner
-  logo: string; // path of the logo inside /public
-  description: string;
-}
+// A match loaded together with its two teams (and the winner)
+export type MatchWithTeams = Prisma.MatchGetPayload<{
+  include: { homeTeam: true; awayTeam: true };
+}>;
 
-export interface Player {
-  id: string; // slug used in the URL, e.g. /players/ali-raza
-  name: string;
-  teamId: string; // links the player to a Team
-  role: PlayerRole;
-  age: number;
-  battingStyle: string;
-  bowlingStyle: string;
-  matches: number;
-  runs: number;
-  highScore: number;
-  average: number;
-  strikeRate: number;
-  wickets: number;
-  economy: number; // 0 means the player does not bowl
-  credits: number; // price of the player in the Fantasy XI game
-  image: string;
-}
-
-export interface Match {
-  id: string;
-  matchNo: number;
-  date: string; // "2026-11-01"
-  time: string; // "7:00 PM"
-  venue: string;
-  homeTeamId: string;
-  awayTeamId: string;
-  status: MatchStatus;
-  homeScore?: string; // only for completed matches
-  awayScore?: string;
-  winnerId?: string;
-  result?: string;
-}
+// A player loaded together with the team he plays for
+export type PlayerWithTeam = Prisma.PlayerGetPayload<{ include: { team: true } }>;
 
 // One row of the points table (worked out from the completed matches)
 export interface PointsRow {
-  team: Team;
+  team: Prisma.TeamGetPayload<object>;
   played: number;
   won: number;
   lost: number;

@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { getTeamById } from "@/data/teams";
-import { getPlayersByTeam } from "@/data/players";
-import { getMatchesByTeam } from "@/data/matches";
-import { getPointsTable } from "@/lib/pointsTable";
+import { getMatchesByTeam, getPointsTable, getTeamBySlug } from "@/lib/queries";
 import StatBox from "@/components/StatBox";
 import PlayerCard from "@/components/PlayerCard";
 import MatchCard from "@/components/MatchCard";
@@ -18,25 +15,24 @@ interface TeamPageProps {
 // Metadata that depends on the URL (the team name becomes the page title)
 export async function generateMetadata({ params }: TeamPageProps): Promise<Metadata> {
   const { id } = await params;
-  const team = getTeamById(id);
+  const team = await getTeamBySlug(id);
   if (!team) return { title: "Team not found" };
   return { title: team.name, description: `Squad, results and fixtures of ${team.name}.` };
 }
 
-// Dynamic route: /teams/mi, /teams/csk, ... Server Component.
+// Dynamic route: /teams/mi, /teams/csk, ... Server Component. The [id] in the URL is the team's slug.
 export default async function TeamDetailPage({ params }: TeamPageProps) {
   const { id } = await params;
-  const team = getTeamById(id);
+  const team = await getTeamBySlug(id); // includes the squad (players)
 
   // Unknown id like /teams/abc -> show the not-found page
   if (!team) {
     notFound();
   }
 
-  const squad = getPlayersByTeam(team.id);
-  const teamMatches = getMatchesByTeam(team.id);
+  const squad = team.players;
+  const [teamMatches, table] = await Promise.all([getMatchesByTeam(team.id), getPointsTable()]);
   // Find this team's row in the points table and its position (1st, 2nd, ...)
-  const table = getPointsTable();
   const index = table.findIndex((row) => row.team.id === team.id);
   const tableRow = table[index];
   const position = index + 1;
@@ -84,7 +80,7 @@ export default async function TeamDetailPage({ params }: TeamPageProps) {
         <SectionHeading title="Squad" />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {squad.map((player) => (
-            <PlayerCard key={player.id} player={player} teamName={team.name} />
+            <PlayerCard key={player.id} player={player} teamName={team.name} teamColor={team.color} />
           ))}
         </div>
       </section>

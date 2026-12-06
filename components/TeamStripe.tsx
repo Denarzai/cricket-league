@@ -1,4 +1,6 @@
-import { teams } from "@/data/teams";
+// The 10 team colours (MI, CSK, RCB, KKR, DC, SRH, RR, GT, LSG, PBKS).
+// This bar is only decoration, so a fixed list is fine and avoids a database call on every page.
+const teamColors = ["#045093", "#a77b06", "#a50d20", "#3a225d", "#17479e", "#1b2133", "#e4007c", "#e2571c", "#0079b8", "#dd1f2d"];
 
 // A thin bar made of the 10 team colours, side by side.
 // Used under the navbar and on top of the footer.
@@ -11,11 +13,11 @@ interface TeamStripeProps {
 export default function TeamStripe({ height = "thin" }: TeamStripeProps) {
   return (
     <div className={`flex w-full ${height === "thick" ? "h-2" : "h-1"}`} aria-hidden="true">
-      {teams.map((team, index) => (
+      {teamColors.map((color, index) => (
         <div
-          key={team.id}
+          key={color}
           className="flex-1 origin-top motion-safe:animate-drop"
-          style={{ backgroundColor: team.color, animationDelay: `${index * 60}ms` }}
+          style={{ backgroundColor: color, animationDelay: `${index * 60}ms` }}
         />
       ))}
     </div>
