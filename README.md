@@ -1,7 +1,7 @@
 # IPL Cricket League — Full-Stack Next.js App
 
 **CS4032 Web Programming — Semester Project** · BS Cyber Security · Fall 2026
-**Group 33 (BCY-5B)** · Topic 39: Cricket league dashboard
+**Group 33 (CY-B)** · Topic 39: Cricket league dashboard
 
 | Member | Roll number | Main area |
 |---|---|---|

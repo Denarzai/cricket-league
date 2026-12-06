@@ -38,7 +38,7 @@ export default function Footer({ siteName, year }: FooterProps) {
         </ul>
       </div>
       <p className="border-t border-white/10 py-4 text-center text-xs text-slate-400">
-        © {year} {siteName}. Made by Group 33, BCY-5B.
+        © {year} {siteName}. Made by Group 33, CY-B.
       </p>
     </footer>
   );

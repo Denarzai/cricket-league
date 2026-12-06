@@ -32,7 +32,7 @@ export default function AboutPage() {
     <div className="space-y-10">
       <PageHeader
         title="About"
-        subtitle="CS4032 Web Programming, Semester Project (Group 33, BCY-5B), Topic 39: Cricket league dashboard."
+        subtitle="CS4032 Web Programming, Semester Project (Group 33, CY-B), Topic 39: Cricket league dashboard."
       />
 
       <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
