@@ -15,11 +15,15 @@ const suggestions = ["Who is top of the points table?", "Who has the most wicket
 export default function ChatWidget() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
-  const { messages, sendMessage, status, error } = useChat({
+  const { messages, sendMessage, regenerate, clearError, status, error } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
 
   const busy = status === "submitted" || status === "streaming";
+  // Show "Thinking…" until the first words of the answer arrive
+  const last = messages[messages.length - 1];
+  const answerStarted = last?.role === "assistant" && last.parts.some((p) => p.type === "text" && p.text.length > 0);
+  const waiting = status === "submitted" || (status === "streaming" && !answerStarted);
 
   function send(text: string) {
     if (!text.trim() || busy) return;
@@ -48,7 +52,9 @@ export default function ChatWidget() {
                 ))}
               </div>
             )}
-            {messages.map((m) => (
+            {messages
+              .filter((m) => m.parts.some((p) => p.type === "text" && p.text.length > 0)) // skip empty bubbles
+              .map((m) => (
               <div key={m.id} className={m.role === "user" ? "text-right" : "text-left"}>
                 <span className={`inline-block max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 ${m.role === "user" ? "bg-night text-white" : "bg-slate-100 text-night"}`}>
                   {/* A message is made of "parts"; we only show the text parts */}
@@ -56,8 +62,22 @@ export default function ChatWidget() {
                 </span>
               </div>
             ))}
-            {status === "submitted" && <p className="text-slate-400">Thinking…</p>}
-            {error && <p className="rounded-lg bg-rose-50 p-2 text-rose-700">Sorry, the assistant is not available right now.</p>}
+            {waiting && <p className="animate-pulse text-slate-400">Thinking…</p>}
+            {error && (
+              <div className="rounded-lg bg-rose-50 p-2 text-rose-700">
+                {/* error.message is the short text our route sends (see friendlyError in app/api/chat) */}
+                <p>{error.message || "Sorry, the assistant could not answer that."}</p>
+                <button
+                  onClick={() => {
+                    clearError();
+                    regenerate(); // sends the last question again
+                  }}
+                  className="mt-1 font-bold underline"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
           </div>
 
           <form

@@ -9,6 +9,16 @@ import { buildLeagueContext } from "@/lib/ai-context";
 
 export const maxDuration = 30; // allow up to 30 s on Vercel
 
+// Turns a Gemini error into a short message for the chat window
+function friendlyError(error: unknown): string {
+  console.error("AI chat error:", error); // full details only in the server logs
+  const text = error instanceof Error ? error.message : String(error);
+  if (/quota|rate.?limit|429|RESOURCE_EXHAUSTED/i.test(text)) {
+    return "The AI assistant has reached its free daily limit. Please try again later.";
+  }
+  return "Sorry, the assistant could not answer that.";
+}
+
 export async function POST(req: Request) {
   try {
     if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
@@ -25,7 +35,13 @@ export async function POST(req: Request) {
     const context = await buildLeagueContext();
 
     const result = streamText({
-      model: google(process.env.AI_MODEL || "gemini-flash-latest"),
+      model: google(process.env.AI_MODEL || "gemini-flash-lite-latest"),
+      // Gemini "thinks" silently before it answers, which made users wait 5-15 s with no words.
+      // Our questions are simple look-ups, so we ask for the least thinking: answers start in ~1-2 s.
+      reasoning: "minimal",
+      // The free Gemini plan has a daily request limit. Retrying a "limit reached" error
+      // only makes the user wait longer, so we fail fast and show a clear message instead.
+      maxRetries: 0,
       instructions:
         "You are the assistant of an IPL Cricket League website. Answer questions about teams, players, " +
         "matches, the points table, tickets and the Fantasy XI game, using ONLY the league data below. " +
@@ -35,7 +51,11 @@ export async function POST(req: Request) {
       messages: await convertToModelMessages(messages),
     });
 
-    return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
+    return createUIMessageStreamResponse({
+      // onError decides what the browser sees when Gemini fails. We never send the raw error
+      // (it can contain internal details), only a short message the chat window shows.
+      stream: toUIMessageStream({ stream: result.stream, onError: friendlyError }),
+    });
   } catch (err) {
     return serverError(err);
   }
