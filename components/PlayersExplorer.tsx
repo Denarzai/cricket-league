@@ -4,7 +4,8 @@
 // on every change. Server Components cannot use state or event handlers.
 
 import { useState } from "react";
-import { Player, Team } from "@/types";
+import type { Player, Team } from "@/types";
+import { playerRoleLabels } from "@/lib/labels";
 import PlayerCard from "./PlayerCard";
 import SearchBar from "./SearchBar";
 import Button from "./Button";
@@ -50,6 +51,10 @@ export default function PlayersExplorer({ players, teams }: PlayersExplorerProps
     return team ? team.name : "Unknown team";
   }
 
+  function getTeamColor(teamId: string) {
+    return teams.find((t) => t.id === teamId)?.color;
+  }
+
   function resetFilters() {
     setSearch("");
     setTeamFilter("all");
@@ -79,10 +84,11 @@ export default function PlayersExplorer({ players, teams }: PlayersExplorerProps
 
         <select aria-label="Filter by role" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className={selectClass}>
           <option value="all">All roles</option>
-          <option value="Batter">Batter</option>
-          <option value="Bowler">Bowler</option>
-          <option value="All-rounder">All-rounder</option>
-          <option value="Wicketkeeper">Wicketkeeper</option>
+          {Object.entries(playerRoleLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </select>
 
         <select
@@ -116,7 +122,7 @@ export default function PlayersExplorer({ players, teams }: PlayersExplorerProps
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {shownPlayers.map((player) => (
-            <PlayerCard key={player.id} player={player} teamName={getTeamName(player.teamId)} />
+            <PlayerCard key={player.id} player={player} teamName={getTeamName(player.teamId)} teamColor={getTeamColor(player.teamId)} />
           ))}
         </div>
       )}

@@ -1,0 +1,149 @@
+{
+  "info": {
+    "name": "IPL Cricket League API (Group 33)",
+    "description": "All Route Handlers under app/api. Run 'Auth / 1. Get CSRF token' and then one of the login requests first: Postman keeps the session cookie (authjs.session-token) for localhost, so the protected requests then run as that user. Use 'Auth / Log out' to test the 401 answers.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "csrfToken", "value": "" },
+    { "key": "playerId", "value": "virat-kohli" },
+    { "key": "teamId", "value": "PASTE_A_TEAM_ID_FROM_GET_TEAMS" },
+    { "key": "matchId", "value": "PASTE_AN_UPCOMING_MATCH_ID" },
+    { "key": "bookingId", "value": "PASTE_A_BOOKING_ID" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "1. Get CSRF token",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/csrf" }
+        },
+        {
+          "name": "2a. Log in as USER (user@test.com)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": { "mode": "urlencoded", "urlencoded": [
+              { "key": "email", "value": "user@test.com" }, { "key": "password", "value": "User@123" }, { "key": "csrfToken", "value": "{{csrfToken}}" }
+            ] },
+            "url": "{{baseUrl}}/api/auth/callback/credentials"
+          }
+        },
+        {
+          "name": "2b. Log in as ADMIN (admin@test.com)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": { "mode": "urlencoded", "urlencoded": [
+              { "key": "email", "value": "admin@test.com" }, { "key": "password", "value": "Admin@123" }, { "key": "csrfToken", "value": "{{csrfToken}}" }
+            ] },
+            "url": "{{baseUrl}}/api/auth/callback/credentials"
+          }
+        },
+        {
+          "name": "2c. Log in as MANAGER (manager@test.com)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": { "mode": "urlencoded", "urlencoded": [
+              { "key": "email", "value": "manager@test.com" }, { "key": "password", "value": "Manager@123" }, { "key": "csrfToken", "value": "{{csrfToken}}" }
+            ] },
+            "url": "{{baseUrl}}/api/auth/callback/credentials"
+          }
+        },
+        { "name": "Current session", "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/session" } },
+        {
+          "name": "Log out",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": { "mode": "urlencoded", "urlencoded": [{ "key": "csrfToken", "value": "{{csrfToken}}" }] },
+            "url": "{{baseUrl}}/api/auth/signout"
+          }
+        },
+        {
+          "name": "Register (POST /api/register)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Fan\",\n  \"email\": \"postman@test.com\",\n  \"password\": \"Postman123\",\n  \"confirmPassword\": \"Postman123\"\n}" },
+            "url": "{{baseUrl}}/api/register"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Players (main entity, full CRUD)",
+      "item": [
+        { "name": "GET list with search + filter + pagination", "request": { "method": "GET", "url": "{{baseUrl}}/api/players?q=sharma&role=BATTER&sort=runs&page=1&limit=5" } },
+        { "name": "GET list filtered by team", "request": { "method": "GET", "url": "{{baseUrl}}/api/players?team=rcb" } },
+        { "name": "GET by id (or slug)", "request": { "method": "GET", "url": "{{baseUrl}}/api/players/{{playerId}}" } },
+        { "name": "GET by id - 404", "request": { "method": "GET", "url": "{{baseUrl}}/api/players/no-such-player" } },
+        {
+          "name": "POST create (ADMIN) - 401/403/400/201",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test Player\",\n  \"teamId\": \"{{teamId}}\",\n  \"role\": \"BATTER\",\n  \"age\": 22,\n  \"battingStyle\": \"Right-hand bat\",\n  \"bowlingStyle\": \"None\",\n  \"matches\": 5,\n  \"runs\": 120,\n  \"highScore\": 45,\n  \"average\": 24,\n  \"strikeRate\": 135,\n  \"wickets\": 0,\n  \"economy\": 0,\n  \"credits\": 7\n}" },
+            "url": "{{baseUrl}}/api/players"
+          }
+        },
+        {
+          "name": "PATCH update (ADMIN any field / MANAGER own team stats only)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"runs\": 700\n}" },
+            "url": "{{baseUrl}}/api/players/{{playerId}}"
+          }
+        },
+        { "name": "DELETE (ADMIN)", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/players/test-player" } }
+      ]
+    },
+    {
+      "name": "Bookings (login required, ownership checked)",
+      "item": [
+        { "name": "GET my bookings (admin: all)", "request": { "method": "GET", "url": "{{baseUrl}}/api/bookings?status=CONFIRMED" } },
+        { "name": "GET one booking (owner or admin, else 404)", "request": { "method": "GET", "url": "{{baseUrl}}/api/bookings/{{bookingId}}" } },
+        {
+          "name": "POST book tickets",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Rahul Fan\",\n  \"email\": \"user@test.com\",\n  \"phone\": \"9876543210\",\n  \"matchId\": \"{{matchId}}\",\n  \"stand\": \"PREMIUM\",\n  \"quantity\": 2\n}" },
+            "url": "{{baseUrl}}/api/bookings"
+          }
+        },
+        {
+          "name": "PATCH cancel booking",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"CANCELLED\"\n}" },
+            "url": "{{baseUrl}}/api/bookings/{{bookingId}}"
+          }
+        },
+        { "name": "DELETE booking", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/bookings/{{bookingId}}" } }
+      ]
+    },
+    {
+      "name": "Public data",
+      "item": [
+        { "name": "GET teams", "request": { "method": "GET", "url": "{{baseUrl}}/api/teams" } },
+        { "name": "GET upcoming matches", "request": { "method": "GET", "url": "{{baseUrl}}/api/matches?status=UPCOMING" } },
+        {
+          "name": "POST AI chat (streams)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"messages\": [{ \"id\": \"1\", \"role\": \"user\", \"parts\": [{ \"type\": \"text\", \"text\": \"Who is top of the table?\" }] }]\n}" },
+            "url": "{{baseUrl}}/api/chat"
+          }
+        }
+      ]
+    }
+  ]
+}

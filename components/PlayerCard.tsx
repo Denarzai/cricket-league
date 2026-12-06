@@ -1,21 +1,19 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Player } from "@/types";
-import { getTeamById } from "@/data/teams";
+import type { Player } from "@/types";
+import { playerRoleLabels } from "@/lib/labels";
 import Badge, { roleColors } from "./Badge";
 
 interface PlayerCardProps {
   player: Player;
   teamName: string;
+  teamColor?: string; // stripe colour under the picture
 }
 
-export default function PlayerCard({ player, teamName }: PlayerCardProps) {
-  // We only need the team for its colour
-  const teamColor = getTeamById(player.teamId)?.color ?? "#0f1e46";
-
+export default function PlayerCard({ player, teamName, teamColor = "#0f1e46" }: PlayerCardProps) {
   return (
     <Link
-      href={`/players/${player.id}`}
+      href={`/players/${player.slug}`}
       className="group block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1"
     >
       {/* On hover the card lifts and the picture zooms in a little */}
@@ -35,7 +33,7 @@ export default function PlayerCard({ player, teamName }: PlayerCardProps) {
       <div className="p-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-xl font-bold leading-tight text-night">{player.name}</h3>
-          <Badge text={player.role} color={roleColors[player.role]} />
+          <Badge text={playerRoleLabels[player.role]} color={roleColors[player.role]} />
         </div>
         <p className="mt-1 text-sm text-slate-500">{teamName}</p>
 

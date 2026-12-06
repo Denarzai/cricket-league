@@ -1,4 +1,4 @@
-import { PlayerRole } from "@/types";
+import type { PlayerRole } from "@/types";
 
 // Small coloured label, e.g. "Upcoming", "Batter", "Won"
 
@@ -20,10 +20,10 @@ const colorClasses: Record<BadgeColor, string> = {
 
 // Every player role gets its own colour, so roles are easy to tell apart
 export const roleColors: Record<PlayerRole, BadgeColor> = {
-  Batter: "amber",
-  Bowler: "blue",
-  "All-rounder": "green",
-  Wicketkeeper: "purple",
+  BATTER: "amber",
+  BOWLER: "blue",
+  ALL_ROUNDER: "green",
+  WICKETKEEPER: "purple",
 };
 
 export default function Badge({ text, color = "gray" }: BadgeProps) {

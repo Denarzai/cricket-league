@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { getPlayerById } from "@/data/players";
-import { getTeamById } from "@/data/teams";
-import { wait } from "@/lib/utils";
+import { getPlayerBySlug } from "@/lib/queries";
+import { playerRoleLabels } from "@/lib/labels";
 import StatBox from "@/components/StatBox";
 import Badge, { roleColors } from "@/components/Badge";
 import SectionHeading from "@/components/SectionHeading";
@@ -15,7 +14,7 @@ interface PlayerPageProps {
 
 export async function generateMetadata({ params }: PlayerPageProps): Promise<Metadata> {
   const { id } = await params;
-  const player = getPlayerById(id);
+  const player = await getPlayerBySlug(id);
   if (!player) return { title: "Player not found" };
   return { title: player.name, description: `Profile and career stats of ${player.name}.` };
 }
@@ -24,15 +23,13 @@ export async function generateMetadata({ params }: PlayerPageProps): Promise<Met
 export default async function PlayerDetailPage({ params }: PlayerPageProps) {
   const { id } = await params;
 
-  // Pretend the data comes from a slow server, so loading.tsx is shown for a moment
-  await wait(700);
-
-  const player = getPlayerById(id);
+  // Real database query now (in A3 we faked a delay). loading.tsx shows while it runs.
+  const player = await getPlayerBySlug(id); // includes the team
   if (!player) {
     notFound();
   }
 
-  const team = getTeamById(player.teamId);
+  const team = player.team;
 
   return (
     <div className="space-y-8">
@@ -57,10 +54,10 @@ export default async function PlayerDetailPage({ params }: PlayerPageProps) {
           <div className="flex-1 sm:pt-4">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-4xl font-extrabold text-night sm:text-5xl">{player.name}</h1>
-              <Badge text={player.role} color={roleColors[player.role]} />
+              <Badge text={playerRoleLabels[player.role]} color={roleColors[player.role]} />
             </div>
             {team && (
-              <Link href={`/teams/${team.id}`} className="mt-2 inline-flex items-center gap-2 font-semibold text-slate-600 hover:underline">
+              <Link href={`/teams/${team.slug}`} className="mt-2 inline-flex items-center gap-2 font-semibold text-slate-600 hover:underline">
                 <Image src={team.logo} alt={team.name} width={28} height={28} />
                 {team.name}
               </Link>
